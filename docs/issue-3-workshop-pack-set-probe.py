@@ -47,7 +47,7 @@ def assignments() -> None:
                           "family_deliveries": size, "group_codes": len(set(paper.values()))}))
 
 
-def probe(owner: TestClient, family: TestClient) -> None:
+def probe(owner: TestClient, family: TestClient, output: Path) -> None:
     projects = [prepare(owner, level) for level in (1, 2, 3)]
     links = [issue_link(owner, project) for project in projects]
     assert len(set(links)) == 3
@@ -57,6 +57,7 @@ def probe(owner: TestClient, family: TestClient) -> None:
         expect(pdf, 200)
         assert f"Twinkle L{level}" in page.text and pdf.content.startswith(b"%PDF")
         assert f"_Level{level}_" in pdf.headers["content-disposition"]
+        (output / f"twinkle-level-{level}.pdf").write_bytes(pdf.content)
         expect(family.get(project), 401)
         expect(family.delete(f"{project}/share-link"), 401)
         print(f"level={level} guest_share=200 pdf=200 guest_project=401 guest_revoke=401")
@@ -93,7 +94,7 @@ def main() -> None:
     print(f"{platform.system()} Python {platform.python_version()} music21={version('music21')} Pillow={pillow_version}")
     assignments()
     with TestClient(app) as owner, TestClient(app) as family:
-        probe(owner, family)
+        probe(owner, family, root)
 
 
 if __name__ == "__main__":
